@@ -14,8 +14,23 @@ It builds with gcc 14 on Debian 13 (trixie). It also repeats `<thead>`
 on page breaks without overlap. See the
 [changelog](https://github.com/freeunitdev/wkhtmltopdf-legacy/blob/master/CHANGELOG.md).
 
-There are no precompiled packages for 0.12.7 yet. To build the Debian 13
-package, use [freeunitdev/wkhtmltopdf-packaging](https://github.com/freeunitdev/wkhtmltopdf-packaging):
+The GitHub release [0.12.7](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/tag/0.12.7)
+has the packages for Ubuntu 24.04 and Ubuntu 26.04 (amd64):
+
+| Distribution | Package |
+| ------------ | ------- |
+| Ubuntu 24.04 | [`wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb`](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/download/0.12.7/wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb) |
+| Ubuntu 26.04 | [`wkhtmltox_0.12.7-1.ubuntu26.04_amd64.deb`](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/download/0.12.7/wkhtmltox_0.12.7-1.ubuntu26.04_amd64.deb) |
+
+Qt is static in each package. The other libraries come from the distribution. `apt` installs them from the `Depends` line of the package:
+
+```bash
+apt install ./wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb
+```
+
+This installs `/usr/bin/wkhtmltopdf`, `/usr/bin/wkhtmltoimage` and `/usr/lib/libwkhtmltox.so`. The file `SHA256SUMS` in the release has the checksums of the packages.
+
+To build the Debian 13 package, use [freeunitdev/wkhtmltopdf-packaging](https://github.com/freeunitdev/wkhtmltopdf-packaging):
 
 ```bash
 git clone --recurse-submodules https://github.com/freeunitdev/wkhtmltopdf-legacy.git
