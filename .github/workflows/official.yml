@@ -83,11 +83,18 @@ jobs:
           head -c 5 smoke.pdf | grep -q '%PDF'
 
       - name: install
-        run: make install INSTALL_ROOT="$PWD/pkg"
+        # The qmake install paths are relative: bin/, lib/, include/, share/.
+        # The root /usr puts them into the standard directories of the package.
+        run: make install INSTALL_ROOT="$PWD/pkg/usr"
 
       - name: package .deb
         run: |
           VERSION="$(tr -d '[:space:]' < VERSION)"
+          # Depends lists the system packages of the libraries that the binaries load.
+          DEPENDS="$(LD_LIBRARY_PATH="$PWD/pkg/usr/lib" ldd pkg/usr/bin/wkhtmltopdf pkg/usr/bin/wkhtmltoimage pkg/usr/lib/libwkhtmltox.so.* \
+            | awk '$2 == "=>" && $3 ~ /^\// && $3 !~ /libwkhtmltox/ {print $3}' | sort -u \
+            | xargs readlink -f | sort -u \
+            | xargs dpkg -S | awk -F: '!seen[$1]++ {print $1}' | sort | paste -sd, - | sed 's/,/, /g')"
           mkdir -p pkg/DEBIAN dist
           {
             echo "Package: wkhtmltox"
@@ -96,11 +103,12 @@ jobs:
             echo "Priority: optional"
             echo "Architecture: amd64"
             echo "Maintainer: wkhtmltopdf contributors"
+            echo "Depends: ${DEPENDS}"
             echo "Description: Convert HTML to PDF and images using QtWebKit"
             echo " The freeunitdev fork of the legacy C++ wkhtmltopdf 0.12."
             echo " It uses the patched Qt from https://github.com/freeunitdev/qt."
           } > pkg/DEBIAN/control
-          dpkg-deb --build pkg "dist/wkhtmltox_${VERSION}-1_ubuntu${{ matrix.ubuntu }}_amd64.deb"
+          dpkg-deb --build pkg "dist/wkhtmltox_${VERSION}-1.ubuntu${{ matrix.ubuntu }}_amd64.deb"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
