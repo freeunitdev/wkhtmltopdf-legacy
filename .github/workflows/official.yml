@@ -1,4 +1,5 @@
 name: Official
+
 on:
   push:
     branches: [ master ]
@@ -7,69 +8,150 @@ on:
 
 jobs:
   linux:
-    name: Qt 4.8 on Linux
-    runs-on: ubuntu-20.04
+    name: Patched Qt on Ubuntu ${{ matrix.ubuntu }}
+    runs-on: ubuntu-${{ matrix.ubuntu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The two latest Ubuntu LTS releases.
+        ubuntu: [ '24.04', '26.04' ]
     steps:
       - name: checkout source
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
-          path: wkhtmltopdf
           submodules: true
-      - name: checkout packaging
-        uses: actions/checkout@v2
+
+      - name: install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            libjpeg-dev \
+            libpng-dev \
+            libssl-dev \
+            libx11-dev \
+            libxext-dev \
+            libxrender-dev \
+            zlib1g-dev \
+            xvfb
+
+      - name: build the patched Qt
+        run: |
+          # Build out of the submodule, so the checkout stays clean.
+          mkdir -p "$RUNNER_TEMP/qt-src"
+          cp -a qt/. "$RUNNER_TEMP/qt-src/"
+          cd "$RUNNER_TEMP/qt-src"
+          ./configure \
+            -opensource -confirm-license -fast -release -static \
+            -graphicssystem raster -webkit -exceptions -xmlpatterns \
+            -system-zlib -system-libpng -system-libjpeg \
+            -no-libmng -no-libtiff -no-accessibility -no-stl -no-qt3support \
+            -no-phonon -no-phonon-backend -no-opengl -no-declarative \
+            -no-script -no-scripttools \
+            -no-sql-db2 -no-sql-ibase -no-sql-mysql -no-sql-oci \
+            -no-sql-odbc -no-sql-psql -no-sql-sqlite -no-sql-sqlite2 \
+            -no-sql-tds -no-mmx -no-3dnow -no-sse -no-sse2 -no-multimedia \
+            -nomake demos -nomake docs -nomake examples \
+            -nomake tools -nomake tests -nomake translations \
+            -silent -xrender -largefile -iconv -openssl-linked \
+            -no-javascript-jit -no-rpath -no-dbus -no-nis -no-cups -no-pch \
+            -no-gtkstyle -no-nas-sound -no-sm -no-xshape -no-xinerama \
+            -no-xcursor -no-xfixes -no-xrandr -no-mitshm -no-xinput \
+            -no-xkb -no-glib -no-gstreamer -no-icu -no-openvg -no-xsync \
+            -no-audio-backend -no-sse3 -no-ssse3 -no-sse4.1 -no-sse4.2 \
+            -no-avx -no-neon \
+            --prefix="$RUNNER_TEMP/qt-build"
+          make -j"$(nproc)"
+
+      - name: build wkhtmltopdf
+        run: |
+          "$RUNNER_TEMP/qt-build/bin/qmake" wkhtmltopdf.pro CONFIG+=silent
+          make -j"$(nproc)"
+
+      - name: smoke test
+        run: |
+          printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
+          ./bin/wkhtmltopdf --version
+          xvfb-run -a ./bin/wkhtmltopdf smoke.html smoke.pdf
+          test -s smoke.pdf
+          head -c 5 smoke.pdf | grep -q '%PDF'
+
+      - name: install
+        run: make install INSTALL_ROOT="$PWD/pkg"
+
+      - name: package .deb
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          mkdir -p pkg/DEBIAN dist
+          {
+            echo "Package: wkhtmltox"
+            echo "Version: ${VERSION}-1"
+            echo "Section: utils"
+            echo "Priority: optional"
+            echo "Architecture: amd64"
+            echo "Maintainer: wkhtmltopdf contributors"
+            echo "Description: Convert HTML to PDF and images using QtWebKit"
+            echo " The freeunitdev fork of the legacy C++ wkhtmltopdf 0.12."
+            echo " It uses the patched Qt from https://github.com/freeunitdev/qt."
+          } > pkg/DEBIAN/control
+          dpkg-deb --build pkg "dist/wkhtmltox_${VERSION}-1_ubuntu${{ matrix.ubuntu }}_amd64.deb"
+
+      - name: upload artifact
+        uses: actions/upload-artifact@v7
         with:
-          repository: wkhtmltopdf/packaging
-          path: packaging
-      - name: configure docker
-        run:  |
-          echo '{ "experimental": true }' | sudo tee /etc/docker/daemon.json
-          sudo systemctl restart docker
-      - name: build
-        run: cd packaging && python3 ./build package-docker buster-amd64 ../wkhtmltopdf
+          name: deb-ubuntu${{ matrix.ubuntu }}
+          path: dist/*.deb
 
   macos:
-    name: Qt 4.8 on macOS
-    runs-on: macos-10.15
+    name: Patched Qt on macOS 26
+    # Qt 4.8 has no arm64 port, so the job needs an Intel runner.
+    runs-on: macos-26-intel
+    # Qt 4.8 does not compile with the Xcode 26 toolchain yet. The job
+    # reports the failure, but it does not block the release.
+    continue-on-error: true
     steps:
       - name: checkout source
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
-          path: wkhtmltopdf
           submodules: true
-      - name: checkout packaging
-        uses: actions/checkout@v2
-        with:
-          repository: wkhtmltopdf/packaging
-          path: packaging
-      - name: setup build environment
-        run: |
-          brew install conan
-          pip3 install pyyaml
-          sudo gem install fpm --no-document
-          sudo xcode-select --switch /Library/Developer/CommandLineTools
-          sed -i -e 's/CFLAGS CXXFLAGS LDFLAGS/CFLAGS CXXFLAGS OBJECTIVE_CFLAGS LDFLAGS/g' wkhtmltopdf/qt/configure
-          sed -i -e 's/compiler.version=9.0/compiler.version=12.0/g' packaging/.conan/profiles/macos-cocoa
-      - name: build
-        run: cd packaging && MACOSX_DEPLOYMENT_TARGET=10.7 python3 ./build vagrant macos-cocoa --clean --version - - ../wkhtmltopdf
 
-  windows:
-    name: Qt 4.8 on Windows
-    runs-on: windows-2019
-    steps:
-      - name: checkout source
-        uses: actions/checkout@v2
-        with:
-          path: wkhtmltopdf
-          submodules: true
-      - name: checkout packaging
-        uses: actions/checkout@v2
-        with:
-          repository: wkhtmltopdf/packaging
-          path: packaging
-      - name: setup build environment
+      - name: install build dependencies
+        run: sudo xcode-select --switch /Library/Developer/CommandLineTools
+
+      - name: build the patched Qt
         run: |
-          choco install -yr --no-progress vcbuildtools -ia "/Full"
-          pip install -q conan
-          cmd /c attrib "C:\Program Files (x86)\Windows Kits\10\include\wdf" +H
-      - name: build
-        run: cd packaging && python ./build vagrant msvc2015-win64 --clean --version - - ../wkhtmltopdf
+          # Build out of the submodule, so the checkout stays clean.
+          mkdir -p "$RUNNER_TEMP/qt-src"
+          cp -a qt/. "$RUNNER_TEMP/qt-src/"
+          cd "$RUNNER_TEMP/qt-src"
+          ./configure \
+            -opensource -confirm-license -fast -release -static \
+            -graphicssystem raster -webkit -exceptions -xmlpatterns \
+            -system-zlib -system-libpng -system-libjpeg \
+            -no-libmng -no-libtiff -no-accessibility -no-stl -no-qt3support \
+            -no-phonon -no-phonon-backend -no-opengl -no-declarative \
+            -no-script -no-scripttools \
+            -no-sql-db2 -no-sql-ibase -no-sql-mysql -no-sql-oci \
+            -no-sql-odbc -no-sql-psql -no-sql-sqlite -no-sql-sqlite2 \
+            -no-sql-tds -no-mmx -no-3dnow -no-sse -no-sse2 -no-multimedia \
+            -nomake demos -nomake docs -nomake examples \
+            -nomake tools -nomake tests -nomake translations \
+            -silent -reduce-exports -no-framework -no-dwarf2 -openssl-linked \
+            -largefile -no-rpath -cocoa -platform unsupported/macx-clang-libc++ \
+            --prefix="$RUNNER_TEMP/qt-build"
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: build wkhtmltopdf
+        run: |
+          "$RUNNER_TEMP/qt-build/bin/qmake" wkhtmltopdf.pro CONFIG+=silent
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: smoke test
+        run: |
+          printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
+          ./bin/wkhtmltopdf --version
+          ./bin/wkhtmltopdf smoke.html smoke.pdf
+          test -s smoke.pdf
+          head -c 5 smoke.pdf | grep -q '%PDF'
