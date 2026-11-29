@@ -64,6 +64,8 @@ jobs:
             -no-avx -no-neon \
             --prefix="$RUNNER_TEMP/qt-build"
           make -j"$(nproc)"
+          # --prefix only takes effect on install; the build tree keeps qmake in qt-src/bin.
+          make install
 
       - name: build wkhtmltopdf
         run: |
