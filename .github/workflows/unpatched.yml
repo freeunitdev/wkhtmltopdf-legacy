@@ -6,11 +6,13 @@ on:
   pull_request:
     branches: [ master ]
 
+# The system Qt build is checked on Linux only. Ubuntu 26.04 has no Qt
+# WebKit packages, and the Homebrew Qt 5 on macOS has no WebKit module.
+# The macOS build is checked with the patched Qt in official.yml.
+
 jobs:
   qt5-linux:
     name: Qt 5 on Ubuntu 24.04
-    # Ubuntu 26.04 has no Qt WebKit packages, so the system Qt check runs
-    # only on the last release that still has them.
     runs-on: ubuntu-24.04
     steps:
       - name: checkout source
@@ -33,32 +35,8 @@ jobs:
       - name: smoke test
         run: |
           printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
+          export LD_LIBRARY_PATH="$PWD/bin"
           xvfb-run -a ./bin/wkhtmltopdf --version
           xvfb-run -a ./bin/wkhtmltopdf smoke.html smoke.pdf
-          test -s smoke.pdf
-          head -c 5 smoke.pdf | grep -q '%PDF'
-
-  qt5-macos:
-    name: Qt 5 on macOS 26
-    # Qt 4.8 has no arm64 port, so the job needs an Intel runner.
-    runs-on: macos-26-intel
-    steps:
-      - name: checkout source
-        uses: actions/checkout@v7
-
-      - name: install qt
-        run: brew install qt@5
-
-      - name: build
-        run: |
-          export PATH="$(brew --prefix qt@5)/bin:$PATH"
-          qmake CONFIG+=silent
-          make -j"$(sysctl -n hw.ncpu)"
-
-      - name: smoke test
-        run: |
-          printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
-          ./bin/wkhtmltopdf --version
-          ./bin/wkhtmltopdf smoke.html smoke.pdf
           test -s smoke.pdf
           head -c 5 smoke.pdf | grep -q '%PDF'
