@@ -73,6 +73,7 @@ jobs:
       - name: smoke test
         run: |
           printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
+          export LD_LIBRARY_PATH="$PWD/bin"
           ./bin/wkhtmltopdf --version
           xvfb-run -a ./bin/wkhtmltopdf smoke.html smoke.pdf
           test -s smoke.pdf
@@ -151,6 +152,7 @@ jobs:
       - name: smoke test
         run: |
           printf '<html><body><h1>wkhtmltopdf</h1></body></html>' > smoke.html
+          export DYLD_LIBRARY_PATH="$PWD/bin"
           ./bin/wkhtmltopdf --version
           ./bin/wkhtmltopdf smoke.html smoke.pdf
           test -s smoke.pdf
