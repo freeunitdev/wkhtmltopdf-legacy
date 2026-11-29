@@ -43,13 +43,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/qt-src"
           cp -a qt/. "$RUNNER_TEMP/qt-src/"
           cd "$RUNNER_TEMP/qt-src"
+          # QtScript stays: the patched QtWebKit qwebframe.h includes it.
           ./configure \
             -opensource -confirm-license -fast -release -static \
             -graphicssystem raster -webkit -exceptions -xmlpatterns \
             -system-zlib -system-libpng -system-libjpeg \
             -no-libmng -no-libtiff -no-accessibility -no-stl -no-qt3support \
             -no-phonon -no-phonon-backend -no-opengl -no-declarative \
-            # QtScript stays: the patched QtWebKit qwebframe.h includes it.
             -no-scripttools \
             -no-sql-db2 -no-sql-ibase -no-sql-mysql -no-sql-oci \
             -no-sql-odbc -no-sql-psql -no-sql-sqlite -no-sql-sqlite2 \
