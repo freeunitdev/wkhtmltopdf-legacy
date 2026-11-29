@@ -2,6 +2,7 @@ v0.12.7 (unreleased)
 --------------------
 * **[qt]** use the patched Qt from freeunitdev/qt, branch `wk_4.8.7`
 * **[qt]** build WebKit with gcc 9 to gcc 17 (Debian 13 uses gcc 14)
+* **[qt]** fix the QtScript build with gcc 13 and later
 * **[qt]** fix the build on IBM s390x
 * **#1524**: **[qt]** repeated `<thead>` does not overlap the table rows after a page break
 * **#3275**: **[qt]** update to the latest Qt
