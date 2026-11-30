@@ -1,5 +1,22 @@
-v0.12.7 (unreleased)
+v0.12.7 (2026-11-30)
 --------------------
+* **[qt]** use the patched Qt from freeunitdev/qt, branch `wk_4.8.7`
+* **[qt]** build WebKit with gcc 9 to gcc 17 (Debian 13 uses gcc 14)
+* **[qt]** fix the QtScript build with gcc 13 and later
+* **[qt]** fix the build on IBM s390x
+* **#1524**: **[qt]** repeated `<thead>` does not overlap the table rows after a page break
+* **#3275**: **[qt]** update to the latest Qt
+* add the Ubuntu 24.04 and Ubuntu 26.04 packages to the GitHub release, with the `Depends` line and the install paths under `/usr`
+* add the Debian 13 (trixie) package
+* support non-standard install location on macOS
+* add debug and info signals, add the debug log level, and update the JS logging
+* make `printMediaType` a load-time setting
+* allow setting `smartWidth` for the image API
+* fix the height auto-measurement for headers and footers
+* fix SVG images that were not considered as media files
+* wkhtmltoimage: delete the temporary HTML files when stdin or stdout is used
+* fix the Qt 4.8 Linux build without patched Qt
+* fix the usage example for `--default-header` and the error message for unsupported switches
 
 v0.12.6 (2020-06-11)
 --------------------

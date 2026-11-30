@@ -2,13 +2,51 @@
 layout: default
 ---
 
-All downloads are currently hosted via [GitHub releases](https://github.com/wkhtmltopdf/packaging/releases), so you can browse for a specific download or use the links below.
+**Do not use wkhtmltopdf with untrusted HTML.** Clean all HTML and JavaScript
+from users before you convert it. Untrusted HTML can give an attacker full
+control of the server. Read the [project status](status.html) for the details.
 
-**Do not use wkhtmltopdf with any untrusted HTML** -- be sure to sanitize any user-supplied HTML/JS, otherwise it can lead to complete takeover of the server it is running on! Please read the [project status](status.html) for the gory details.
+## 0.12.7 (this fork)
 
-## Stable
+Version 0.12.7 uses the patched Qt from
+[freeunitdev/qt](https://github.com/freeunitdev/qt) (branch `wk_4.8.7`).
+It builds with gcc 14 on Debian 13 (trixie). It also repeats `<thead>`
+on page breaks without overlap. See the
+[changelog](https://github.com/freeunitdev/wkhtmltopdf-legacy/blob/master/CHANGELOG.md).
 
-The current stable series is **0.12.6**, which was released on June 11, 2020 -- see changes [since 0.12.5](https://github.com/wkhtmltopdf/wkhtmltopdf/releases/0.12.6/).
+The GitHub release [0.12.7](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/tag/0.12.7)
+has the packages for Ubuntu 24.04 and Ubuntu 26.04 (amd64):
+
+| Distribution | Package |
+| ------------ | ------- |
+| Ubuntu 24.04 | [`wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb`](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/download/0.12.7/wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb) |
+| Ubuntu 26.04 | [`wkhtmltox_0.12.7-1.ubuntu26.04_amd64.deb`](https://github.com/freeunitdev/wkhtmltopdf-legacy/releases/download/0.12.7/wkhtmltox_0.12.7-1.ubuntu26.04_amd64.deb) |
+
+Qt is static in each package. The other libraries come from the distribution. `apt` installs them from the `Depends` line of the package:
+
+```bash
+apt install ./wkhtmltox_0.12.7-1.ubuntu24.04_amd64.deb
+```
+
+This installs `/usr/bin/wkhtmltopdf`, `/usr/bin/wkhtmltoimage` and `/usr/lib/libwkhtmltox.so`. The file `SHA256SUMS` in the release has the checksums of the packages.
+
+To build the Debian 13 package, use [freeunitdev/wkhtmltopdf-packaging](https://github.com/freeunitdev/wkhtmltopdf-packaging):
+
+```bash
+git clone --recurse-submodules https://github.com/freeunitdev/wkhtmltopdf-legacy.git
+git clone https://github.com/freeunitdev/wkhtmltopdf-packaging.git
+cd wkhtmltopdf-packaging
+./build package-docker trixie-amd64 ../wkhtmltopdf-legacy
+```
+
+The package is in `targets/wkhtmltox_0.12.7-1.trixie_amd64.deb`.
+
+## 0.12.6 (original project)
+
+The packages below are from the original project. They are in its
+[GitHub releases](https://github.com/wkhtmltopdf/packaging/releases).
+Version 0.12.6 was released on June 11, 2020. See the changes
+[since 0.12.5](https://github.com/wkhtmltopdf/wkhtmltopdf/releases/0.12.6/).
 
 <table>
     <thead>

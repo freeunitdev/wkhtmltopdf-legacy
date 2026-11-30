@@ -27,6 +27,8 @@ win32:      CONFIG += console
 win32-g++*: QMAKE_LFLAGS += -static -static-libgcc -static-libstdc++
 
 QT += webkit network xmlpatterns svg
+# QtWebKit uses QScriptEngine; a static Qt does not pull the module in by itself.
+lessThan(QT_MAJOR_VERSION, 5): QT += script
 greaterThan(QT_MAJOR_VERSION, 4) {
     QT += webkitwidgets
     greaterThan(QT_MINOR_VERSION, 2): QT += printsupport
